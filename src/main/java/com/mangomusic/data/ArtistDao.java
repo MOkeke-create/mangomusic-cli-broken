@@ -19,33 +19,32 @@ public class ArtistDao {
 
     public List<Artist> searchArtists(String searchTerm) {
         List<Artist> artists = new ArrayList<>();
-        String query = "SELECT artist_id, name, primary_genre, formed_year " +
-                "FROM artists " +
-                "WHERE name LIKE ? " +
-                "ORDER BY name";
 
-        try {
-            Connection connection = dataManager.getConnection();
+        String query = """
+            SELECT artist_id, name, primary_genre, formed_year
+            FROM artists
+            WHERE name LIKE ?
+            ORDER BY name
+            """;
 
-            try (PreparedStatement statement = connection.prepareStatement(query)) {
+        try (Connection connection = dataManager.getConnection();
+             PreparedStatement statement = connection.prepareStatement(query)) {
 
-                statement.setString(1, "%" + searchTerm + "%");
+            statement.setString(1, "%" + searchTerm + "%");
 
-                ResultSet results = statement.executeQuery();
-
+            try (ResultSet results = statement.executeQuery()) {
                 while (results.next()) {
-                    int artistId = results.getInt("artist_id");
-                    String name = results.getString("name");
-                    String genre = results.getString("primary_genre");
-                    Integer formedYear = results.getObject("formed_year", Integer.class);
-
-                    artists.add(new Artist(artistId, name, genre, formedYear));
+                    artists.add(new Artist(
+                            results.getInt("artist_id"),
+                            results.getString("name"),
+                            results.getString("primary_genre"),
+                            results.getObject("formed_year", Integer.class)
+                    ));
                 }
             }
 
         } catch (SQLException e) {
             System.err.println("Error searching for artists: " + e.getMessage());
-            e.printStackTrace();
         }
 
         return artists;
